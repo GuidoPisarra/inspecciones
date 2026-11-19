@@ -1,25 +1,110 @@
 <div class="camera-container">
-  <app-spinner-max-screen [visible]="cargando"></app-spinner-max-screen>
-  <div class="overlay">
-    <img src="assets/images/auto-frente.png" alt="Imagen de superposición" class="overlay-img">
-  </div>
+  <app-spinner-max-screen [visible]="fase === 'iniciando' || analizando"
+    [texto]="analizando ? 'Revisando la foto…' : 'Abriendo la cámara…'"></app-spinner-max-screen>
 
-  <!-- Contenedor de la cámara -->
-  <video id="video" width="100%" height="100vh" autoplay></video>
+  <video #videoRef autoplay playsinline muted [class.oculto]="fase !== 'camara'"></video>
 
-  <div *ngIf="photos.length > 0" class="photos-gallery">
-    <div class="photo-list">
-      <div *ngFor="let photo of photos; let i = index" class="photo-item">
-        <img [src]="photo" class="photo-image">
+  <!-- Explicación antes de pedir permisos -->
+  <section *ngIf="fase === 'permiso'" class="pantalla-info">
+    <app-pasos [actual]="2"></app-pasos>
+    <h2>Fotos del vehículo</h2>
+    <p>Vamos a sacar {{ tomas.length }} fotos: {{ nombresTomas }}.</p>
+    <p>Para eso necesitamos acceso a la <strong>cámara</strong>. También te vamos a pedir la
+      <strong>ubicación</strong> para registrar dónde se hizo la inspección.</p>
+    <ul class="tips">
+      <li>Buscá un lugar con buena luz.</li>
+      <li>Sostené el celular en horizontal.</li>
+      <li>Encuadrá el auto completo dentro de la guía.</li>
+    </ul>
+    <button type="button" class="btn-primario" (click)="activarCamara()">Activar cámara</button>
+  </section>
+
+  <section *ngIf="fase === 'denegado'" class="pantalla-info">
+    <h2>No pudimos acceder a la cámara</h2>
+    <p>Para continuar tenés que permitir el acceso a la cámara:</p>
+    <ol class="tips">
+      <li>Tocá el ícono del candado (o de la cámara) al lado de la dirección de la página.</li>
+      <li>En "Cámara", elegí <strong>Permitir</strong>.</li>
+      <li>Volvé acá y tocá "Reintentar".</li>
+    </ol>
+    <button type="button" class="btn-primario" (click)="activarCamara()">Reintentar</button>
+  </section>
+
+  <section *ngIf="fase === 'sin-camara'" class="pantalla-info">
+    <h2>No encontramos una cámara</h2>
+    <p>Este dispositivo o navegador no tiene una cámara disponible. Probá desde el celular con Chrome o Safari actualizados.</p>
+    <button type="button" class="btn-primario" (click)="activarCamara()">Reintentar</button>
+  </section>
+
+  <ng-container *ngIf="fase === 'camara'">
+    <!-- Guía superpuesta -->
+    <div class="guia" [class.ok]="tomaActual.requiereVehiculo && enVivo === 'ok'"
+      [class.con-validacion]="tomaActual.requiereVehiculo">
+      <img *ngIf="tomaActual.guia" [src]="tomaActual.guia" [class.espejada]="tomaActual.espejar" alt="" class="guia-img">
+    </div>
+
+    <header class="barra-superior">
+      <div class="paso">Paso 2 de 3 · Foto {{ indiceTomaActual }} de {{ tomas.length }}</div>
+      <h2>{{ tomaActual.titulo }}</h2>
+      <p class="instruccion">{{ tomaActual.instruccion }}</p>
+      <div class="chips">
+        <ng-container *ngIf="tomaActual.requiereVehiculo">
+          <span *ngIf="!modeloListo && !modeloConError" class="chip">Preparando detector de vehículos…</span>
+          <span *ngIf="modeloListo && enVivo === 'buscando'" class="chip">Buscando el vehículo…</span>
+          <span *ngIf="modeloListo && enVivo === 'lejos'" class="chip aviso">Acercate un poco más</span>
+          <span *ngIf="modeloListo && enVivo === 'ok'" class="chip ok">Vehículo detectado</span>
+        </ng-container>
+        <span *ngIf="esVertical && tomaActual.requiereVehiculo" class="chip">Tip: girá el celular para que entre todo el auto</span>
+      </div>
+    </header>
+
+    <div *ngIf="mensaje" class="mensaje" role="status">{{ mensaje }}</div>
+
+    <footer class="barra-inferior">
+      <div class="miniaturas">
+        <button *ngFor="let toma of tomas; let i = index" type="button" class="miniatura"
+          [class.activa]="toma.id === tomaActual.id" [class.lista]="!!imagenesPorToma[toma.id]"
+          (click)="seleccionarToma(toma)" [attr.aria-label]="'Foto ' + toma.titulo">
+          <img *ngIf="imagenesPorToma[toma.id] as imagen" [src]="imagen.url" alt="">
+          <span *ngIf="!imagenesPorToma[toma.id]" class="numero">{{ i + 1 }}</span>
+          <span class="etiqueta">{{ toma.tituloCorto }}</span>
+          <span *ngIf="imagenesPorToma[toma.id]" class="borrar" role="button" aria-label="Borrar foto"
+            (click)="eliminarFoto(toma, $event)">×</span>
+        </button>
+      </div>
+      <div class="controles">
+        <button type="button" class="btn-secundario" (click)="limpiarTodo()" [disabled]="cantidadFotos === 0">
+          Borrar todo
+        </button>
+        <button type="button" class="btn-obturador" (click)="capturar()" [disabled]="!puedeCapturar" aria-label="Sacar foto">
+          <img src="assets/images/camera-shutter.png" alt="">
+        </button>
+        <button type="button" class="btn-primario" (click)="continuar()">
+          Continuar ({{ cantidadFotos }}/{{ tomas.length }})
+        </button>
+      </div>
+    </footer>
+  </ng-container>
+
+  <!-- Vista previa: aceptar o repetir -->
+  <section *ngIf="previsualizacion as p" class="previsualizacion">
+    <img [src]="p.url" alt="Vista previa de la foto">
+    <div class="tarjeta-revision">
+      <h3>{{ tomaActual.titulo }}</h3>
+      <p *ngIf="fotoSinVehiculo" class="error">
+        No detectamos un vehículo en la foto. Repetila encuadrando el auto completo dentro de la guía.
+      </p>
+      <p *ngIf="vehiculoLejos" class="aviso">El auto se ve muy lejos. Si podés, acercate un poco.</p>
+      <p *ngIf="p.errorDeteccion && tomaActual.requiereVehiculo" class="aviso">No se pudo validar la foto automáticamente.</p>
+      <p *ngIf="p.calidad.oscura" class="aviso">La foto salió oscura. Si podés, buscá más luz.</p>
+      <p *ngIf="p.calidad.borrosa" class="aviso">La foto parece movida o desenfocada.</p>
+      <p *ngIf="!fotoSinVehiculo && !hayAvisos" class="ok">¡Buena foto!</p>
+      <div class="botones">
+        <button type="button" class="btn-secundario" (click)="repetirFoto()">Repetir</button>
+        <button *ngIf="!fotoSinVehiculo" type="button" class="btn-primario" (click)="aceptarFoto()">
+          {{ hayAvisos ? 'Usar igual' : 'Usar foto' }}
+        </button>
       </div>
     </div>
-  </div>
-
-  <div class="actions">
-    <button (click)="capturePhoto()" class="btn-tomar-foto">
-      <img src="assets/images/camera-shutter.png" alt="Obturador" class="overlay-img camera-shutter">
-    </button>
-    <button (click)="clearPhotos()">Limpiar Fotos</button>
-    <button (click)="continue()">Continuar</button>
-  </div>
+  </section>
 </div>

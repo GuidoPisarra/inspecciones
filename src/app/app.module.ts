@@ -1,4 +1,6 @@
-import { NgModule, isDevMode } from '@angular/core';
+import { LOCALE_ID, NgModule } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeEsAr from '@angular/common/locales/es-AR';
 import { BrowserModule } from '@angular/platform-browser';
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
@@ -13,24 +15,30 @@ import { StoreDevtoolsModule } from '@ngrx/store-devtools';
 import { ImagenVehiculoEffects } from './features/components/camera-capture/store/effects/imagen-vehiculo.effects';
 import { RootReducer } from './features/components/camera-capture/store';
 import { environment } from '../environments/environment';
+import { InspeccionEffects } from './core/store/inspeccion/inspeccion.effects';
+import { ConfirmacionComponent } from './shared/confirmacion/confirmacion.component';
+
+registerLocaleData(localeEsAr);
 
 
 @NgModule({
   declarations: [
     AppComponent,
-    InicioComponent
+    InicioComponent,
+    ConfirmacionComponent
 
   ],
   imports: [
     BrowserModule,
     AppRoutingModule,
     StoreModule.forRoot(RootReducer, {}),
-    EffectsModule.forRoot([ImagenVehiculoEffects]),
+    EffectsModule.forRoot([ImagenVehiculoEffects, InspeccionEffects]),
     StoreDevtoolsModule.instrument({ maxAge: 25, logOnly: environment.production }),
     FeatureModule,
     MatSlideToggleModule
   ],
   providers: [
+    { provide: LOCALE_ID, useValue: 'es-AR' },
     provideAnimationsAsync(),
     provideHttpClient(withFetch())],
   bootstrap: [AppComponent],

@@ -1,38 +1,159 @@
 .container {
+  max-width: 1000px;
+  margin: 0 auto;
   padding: 20px;
-  text-align: center;
+  color: #f0f0f0;
+
+  > h2 {
+    margin-bottom: 16px;
+  }
+}
+
+.tarjeta {
+  padding: 16px;
+  margin-bottom: 20px;
+  border-radius: 8px;
+  background: #1e1e1e;
+}
+
+.tarjeta-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.link {
+  background: none;
+  border: none;
+  color: #CE205F;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 16px;
+  margin: 0;
+
+  dt {
+    color: #b0b0b0;
+  }
+
+  dd {
+    margin: 0;
+    word-break: break-word;
+  }
 }
 
 .card-container {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
 }
 
 .card {
-  width: 300px;
-  border: 1px solid #ccc;
+  border: 1px solid #2c2c2c;
   border-radius: 8px;
   overflow: hidden;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-  transition: box-shadow 0.3s ease;
-}
-
-.card:hover {
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+  background: #1e1e1e;
 }
 
 .card-image {
   width: 100%;
-  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  display: block;
 }
 
 .card-content {
-  padding: 15px;
-  text-align: left;
+  padding: 12px;
+
+  h4 {
+    margin: 0 0 6px;
+  }
+
+  p {
+    margin: 4px 0;
+    font-size: 14px;
+  }
 }
 
-.card-content p {
-  margin: 5px 0;
+.detalle {
+  color: #b0b0b0;
+}
+
+.estado {
+  font-weight: bold;
+}
+
+.estado-subida {
+  color: #81c784;
+}
+
+.estado-subiendo {
+  color: #90caf9;
+}
+
+.estado-error {
+  color: #ef5350;
+}
+
+.acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.envio {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 24px 0 40px;
+
+  .btn-primario {
+    width: 100%;
+    padding: 14px;
+    font-size: 18px;
+  }
+}
+
+.barra {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.relleno {
+  height: 100%;
+  background: #4caf50;
+  transition: width 0.3s;
+}
+
+.exito {
+  text-align: center;
+  padding: 40px 16px;
+
+  h2 {
+    margin-bottom: 16px;
+  }
+
+  .numero {
+    margin: 16px 0 24px;
+    word-break: break-all;
+  }
+}
+
+.ok {
+  color: #81c784;
+}
+
+.aviso {
+  color: #ffb74d;
+}
+
+.error {
+  color: #ef5350;
 }

@@ -8,6 +8,7 @@ import { Component, Input } from '@angular/core';
 })
 export class SpinnerMaxScreenComponent {
   @Input() visible: boolean = false;
+  @Input() texto: string = 'Cargando...';
 }
 
 

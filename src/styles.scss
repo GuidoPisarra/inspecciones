@@ -96,3 +96,34 @@ a {
     padding: $spacing-unit * 1.5 $spacing-unit * 3;
   }
 }
+
+/* ===============================
+   Botones comunes
+================================= */
+
+.btn-primario,
+.btn-secundario {
+  padding: 12px 20px;
+  font-size: 16px;
+  font-weight: bold;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: opacity 0.2s, background-color 0.2s;
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+.btn-primario {
+  color: #fff;
+  background-color: #CE205F;
+  border: 2px solid #CE205F;
+}
+
+.btn-secundario {
+  color: #fff;
+  background-color: rgba(0, 0, 0, 0.4);
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}

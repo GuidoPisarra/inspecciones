@@ -1,0 +1,12 @@
+<div class="fondo" *ngIf="servicio.actual() as c" (click)="servicio.responder(false)">
+  <div class="dialogo" role="alertdialog" aria-modal="true" [attr.aria-label]="c.titulo" (click)="$event.stopPropagation()">
+    <h3>{{ c.titulo }}</h3>
+    <p>{{ c.mensaje }}</p>
+    <div class="botones">
+      <button type="button" class="btn-secundario" (click)="servicio.responder(false)">{{ c.cancelar ?? 'Cancelar' }}</button>
+      <button type="button" class="btn-primario" [class.peligro]="c.peligro" (click)="servicio.responder(true)">
+        {{ c.aceptar ?? 'Aceptar' }}
+      </button>
+    </div>
+  </div>
+</div>

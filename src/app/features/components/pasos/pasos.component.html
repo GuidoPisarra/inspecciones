@@ -1,0 +1,6 @@
+<div class="pasos" role="progressbar" [attr.aria-valuenow]="actual" aria-valuemin="1" [attr.aria-valuemax]="pasos.length">
+  <div class="texto">Paso {{ actual }} de {{ pasos.length }} · {{ pasos[actual - 1] }}</div>
+  <div class="barra">
+    <div *ngFor="let paso of pasos; let i = index" class="segmento" [class.completo]="i < actual"></div>
+  </div>
+</div>

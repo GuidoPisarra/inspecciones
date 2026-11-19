@@ -1,0 +1,28 @@
+.pasos {
+  width: 100%;
+  max-width: 600px;
+  margin: 0 auto 16px;
+}
+
+.texto {
+  font-size: 14px;
+  color: #d0d0d0;
+  margin-bottom: 6px;
+}
+
+.barra {
+  display: flex;
+  gap: 4px;
+}
+
+.segmento {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background 0.3s;
+
+  &.completo {
+    background: #CE205F;
+  }
+}

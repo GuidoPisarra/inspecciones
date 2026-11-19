@@ -1,5 +1,9 @@
 import { Component } from '@angular/core';
 import { Router } from '@angular/router';
+import { Store } from '@ngrx/store';
+import { DetectorVehiculoService } from '../../../core/services/detector-vehiculo.service';
+import { InspeccionActions } from '../../../core/store/inspeccion/inspeccion.actions';
+import { crearId } from '../../../core/utils/id';
 
 @Component({
   selector: 'app-inicio',
@@ -9,20 +13,17 @@ import { Router } from '@angular/router';
 })
 export class InicioComponent {
   protected autoImage: string = 'assets/images/auto-detras-inicio.png';
-  protected cargando: boolean = false;
 
   constructor(
-    private route: Router
+    private route: Router,
+    private store: Store,
+    private detector: DetectorVehiculoService,
   ) { }
 
   start(): void {
-    if (!this.cargando) {
-      this.autoImage = 'assets/images/auto-detras.png';
-      this.cargando = true;
-      setTimeout(() => {
-        this.cargando = false;
-        this.route.navigate(['/formulario'])
-      }, 3000)
-    }
+    // Empieza a cargar el detector de vehículos en segundo plano
+    this.detector.cargar().catch(() => { /* se reintenta más adelante */ });
+    this.store.dispatch(InspeccionActions.iniciar({ id: crearId(), fecha: new Date().toISOString() }));
+    this.route.navigate(['/formulario']);
   }
 }

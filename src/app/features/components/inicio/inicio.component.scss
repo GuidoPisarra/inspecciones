@@ -46,3 +46,12 @@ h1 {
   border-radius: 5px;
   cursor: pointer;
 }
+
+button.content {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

@@ -13,13 +13,17 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { CameraCaptureComponent } from './components/camera-capture/camera-capture.component';
 import { SpinnerMaxScreenComponent } from './components/spinner-max-screen/spinner-max-screen.component';
+import { FinishComponent } from './components/finish/finish.component';
+import { PasosComponent } from './components/pasos/pasos.component';
 
 @NgModule({
   declarations: [
     FormularioPreguntasComponent,
     SpinnerComponent,
     CameraCaptureComponent,
-    SpinnerMaxScreenComponent
+    SpinnerMaxScreenComponent,
+    FinishComponent,
+    PasosComponent
   ],
   imports: [
     CommonModule,

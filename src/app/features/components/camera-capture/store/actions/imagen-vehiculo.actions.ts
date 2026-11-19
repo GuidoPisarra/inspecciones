@@ -1,19 +1,19 @@
 import { createActionGroup, emptyProps, props } from '@ngrx/store';
-import { ImagenVehiculo } from '../../models/ImagenVehiculo';
+import { ImagenVehiculo, LecturaPatente } from '../../models/ImagenVehiculo';
 
 
 export const ImagenVehiculoActions = createActionGroup({
   source: 'ImagenVehiculo',
   events: {
+    /** Agrega la foto de una toma (si ya había una para esa toma, la reemplaza) */
+    'Agregar Imagen': props<{ imagen: ImagenVehiculo }>(),
+    'Eliminar Imagen': props<{ id: string }>(),
+    'Limpiar Imagenes': emptyProps(),
 
-    'Load Imagen Vehiculo': emptyProps(),
-    'Load Imagen Vehiculo Success': props<{ photos: ImagenVehiculo[] }>(),
-    'Load Imagen Vehiculo Failure': props<{ error: Error }>(),
+    'Subir Imagen': props<{ id: string }>(),
+    'Subir Imagen Success': props<{ id: string }>(),
+    'Subir Imagen Failure': props<{ id: string; error: string }>(),
 
-    'Create Imagen Vehiculo': props<{ photo: ImagenVehiculo }>(),
-    'Create Imagen Vehiculo Success': props<{ data: ImagenVehiculo }>(),
-    'Create Imagen Vehiculo Failure': props<{ error: Error }>(),
-
-
+    'Lectura Patente': props<{ id: string; lectura: LecturaPatente }>(),
   },
 });
