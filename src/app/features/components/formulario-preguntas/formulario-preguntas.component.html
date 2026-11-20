@@ -1,49 +1,41 @@
 <div class="container">
-  <form [formGroup]="formulario" class="formulario" (ngSubmit)="goToCameraCapture()" novalidate>
+  <form [formGroup]="formulario" class="formulario" (ngSubmit)="continuar()" novalidate>
     <app-pasos [actual]="1"></app-pasos>
-    <div class="form-title">Datos del vehículo</div>
+    <h1 class="form-title">Datos del vehículo</h1>
 
-    <div class="form-field">
-      <label for="poliza" class="field-label">Número de póliza</label>
-      <input type="text" id="poliza" class="input-km" formControlName="poliza" placeholder="Ej: 123456"
-        autocomplete="off">
-      <div *ngIf="mostrarError('poliza', 'required')" class="error">Ingresá el número de póliza</div>
-    </div>
+    <div *ngFor="let pregunta of preguntas" class="form-field" [ngSwitch]="pregunta.tipo">
 
-    <div class="form-field">
-      <label for="patente" class="field-label">Patente</label>
-      <input type="text" id="patente" class="input-km" formControlName="patente" placeholder="Ej: AB123CD o ABC123"
-        autocapitalize="characters" autocomplete="off" maxlength="9" (blur)="normalizarPatenteInput()">
-      <div *ngIf="mostrarError('patente', 'required')" class="error">Ingresá la patente</div>
-      <div *ngIf="mostrarError('patente', 'patente')" class="error">La patente no tiene un formato válido</div>
-    </div>
+      <fieldset *ngSwitchCase="'opciones'" class="opciones">
+        <legend class="field-label">{{ pregunta.etiqueta }}</legend>
+        <label *ngFor="let opcion of pregunta.opciones" class="opcion"
+          [class.elegida]="formulario.get(pregunta.id)?.value === opcion.valor">
+          <input type="radio" [formControlName]="pregunta.id" [value]="opcion.valor" [name]="pregunta.id">
+          {{ opcion.etiqueta }}
+        </label>
+      </fieldset>
 
-    <div class="form-field">
-      <label for="kilometraje" class="field-label">Kilometraje</label>
-      <input type="number" id="kilometraje" class="input-km" formControlName="kilometraje"
-        placeholder="Ingrese el kilometraje" inputmode="numeric" pattern="[0-9]*" min="0">
-      <div *ngIf="mostrarError('kilometraje', 'required')" class="error">Campo requerido</div>
-      <div *ngIf="mostrarError('kilometraje', 'min')" class="error">El kilometraje no puede ser negativo</div>
-      <div *ngIf="mostrarError('kilometraje', 'max')" class="error">El kilometraje parece demasiado alto</div>
-    </div>
+      <ng-container *ngSwitchCase="'texto-largo'">
+        <label [for]="pregunta.id" class="field-label">{{ pregunta.etiqueta }}</label>
+        <textarea [id]="pregunta.id" class="input-textarea" [formControlName]="pregunta.id"
+          [placeholder]="pregunta.placeholder ?? ''" [attr.maxlength]="pregunta.maxLength"></textarea>
+        <div *ngIf="pregunta.maxLength" class="char-count">{{ restantes(pregunta) }} caracteres restantes</div>
+      </ng-container>
 
-    <div class="switch-container">
-      <span class="switch-text" id="vtv-label">¿Tiene VTV?</span>
-      <label class="switch">
-        <input type="checkbox" formControlName="tieneVtv" aria-labelledby="vtv-label">
-        <span class="slider"></span>
-      </label>
-    </div>
+      <ng-container *ngSwitchDefault>
+        <label [for]="pregunta.id" class="field-label">{{ pregunta.etiqueta }}</label>
+        <input [id]="pregunta.id" class="input-texto" [formControlName]="pregunta.id" autocomplete="off"
+          [placeholder]="pregunta.placeholder ?? ''" [attr.maxlength]="pregunta.maxLength"
+          [attr.inputmode]="pregunta.tipo === 'numero' ? 'numeric' : null"
+          [attr.pattern]="pregunta.tipo === 'numero' ? '[0-9]*' : null">
+      </ng-container>
 
-    <div class="form-field">
-      <label for="carta-danio" class="field-label">Carta de daño</label>
-      <textarea id="carta-danio" class="input-textarea" formControlName="cartaDanio" placeholder="Describa el daño"
-        [attr.maxlength]="maxCartaDanio"></textarea>
-      <div class="char-count">
-        <span>{{ caracteresRestantes }} caracteres restantes</span>
+      <p *ngIf="pregunta.ayuda" class="ayuda">{{ pregunta.ayuda }}</p>
+      <div *ngIf="mostrarError(pregunta.id, 'required')" class="error">
+        {{ pregunta.tipo === 'opciones' ? 'Elegí una opción' : 'Completá este dato' }}
       </div>
-      <div *ngIf="mostrarError('cartaDanio', 'required')" class="error">Campo requerido</div>
+      <div *ngIf="mostrarError(pregunta.id, 'pattern')" class="error">Ingresá solo números, sin puntos ni espacios</div>
     </div>
-    <button type="submit" class="btn-continuar">Continuar</button>
+
+    <button type="submit" class="btn-primario btn-continuar">Continuar</button>
   </form>
 </div>

@@ -134,6 +134,22 @@ Las devuelve una lista fija en el código (`EnlaceService.php:131`); el número 
 
 #### Errores
 
+> **Cambiado en la fase 2** (rama `feature/autoinspeccion` del backend). La tabla de abajo describe el comportamiento **anterior**. Ahora:
+>
+> | Caso | Respuesta |
+> |---|---|
+> | Falta `id`, o el cuerpo no es JSON ni formulario | **400** `{"errores": ["El enlace no es válido.", "ID error: …"], "datos": {"codigo": "LINK_INVALIDO"}}` |
+> | Hash que no se descifra, o sin fila en `LPS_Inspecciones_enlace` | **404** `datos.codigo = "LINK_INVALIDO"` |
+> | `Estado` distinto de 1 | **410** `datos.codigo = "LINK_USADO"`, mensaje "El enlace ya fue utilizado." |
+> | Pasaron más de `TTL_ENLACE` segundos desde `Fecha_creacion` (o la fecha no se puede interpretar) | **410** `datos.codigo = "LINK_VENCIDO"`, mensaje "El enlace ha caducado." |
+> | Cualquier otro error | **500** `datos.codigo = "ERROR"`, mensaje genérico + `ID error` (el detalle queda en el log) |
+>
+> - Siempre responde JSON.
+> - `telefono` es opcional.
+> - Si el cuerpo es multipart, se usan los campos del formulario (antes daba `TypeError`).
+> - El éxito (200) no cambió.
+> - Lógica en `EnlaceService::evaluar_enlace` y `EnlaceRepository::obtener_estado_enlace` (`SELECT Estado, Fecha_creacion`, con el mismo filtro que `existe_registro`).
+
 | Caso | Respuesta |
 |---|---|
 | Falta `id` | 500 JSON con "Debe ingresar el id." |
@@ -229,6 +245,79 @@ Renderiza `Index/index.html.twig` sin variables. Es una vista de prueba.
 
 ---
 
+## 2.9 Recepción foto por foto (agregada en la fase 4)
+
+`src/Controller/RecepcionController.php`. Los tres endpoints son públicos, como `/solicitar_datos`, porque **la autorización es el hash del link** (`id`). La inspección y la rama salen del link; **nunca se aceptan del cliente**.
+
+Respuestas con el formato de siempre, `{ "errores": [...], "datos": {...} }`. Ante un error, `datos.codigo` dice qué pasó:
+
+| Código | HTTP | Cuándo |
+|---|---|---|
+| `LINK_INVALIDO` | 404 | El hash no se descifra o no hay fila en `LPS_Inspecciones_enlace` |
+| `LINK_USADO` / `LINK_VENCIDO` | 410 | Igual que en `/solicitar_datos` |
+| `TOMA_INVALIDA` | 400 | La toma no es una etapa con foto de esa rama |
+| `FOTO_INVALIDA` | 400 | Archivo ausente, vacío, de más de 15 MB, que no es JPEG/PNG/WebP real, o con dimensiones fuera de rango (más de 8000 px de lado o 40 MP) |
+| `YA_CONFIRMADA` | 409 | Llega una foto nueva para una inspección ya confirmada |
+| `FOTOS_FALTANTES` | 409 | Al confirmar faltan fotos; `datos.faltantes` lista las tomas |
+| `RESPUESTAS_INVALIDAS` | 400 | Falta alguna pregunta o una opción no es válida; `datos.preguntas` lista cuáles |
+| `ERROR` | 500 | Cualquier otro error; mensaje genérico + `ID error` (el detalle queda en el log) |
+
+### `POST /recepcion/foto` (multipart)
+
+| Campo | Obligatorio | Notas |
+|---|---|---|
+| `id` | sí | Hash del link |
+| `toma` | sí | El `boton` de la etapa (ej. `captureButtonFrente`) |
+| `foto_id` | sí | Lo genera el celular (UUID). **Idempotencia:** si la toma ya tiene ese `foto_id`, responde OK sin volver a procesar |
+| `archivo` | sí | **El JPEG binario** (no el dataURL en texto que usa `/api/grabar_inspeccion`) |
+| `fecha_captura`, `latitud`, `longitud`, `precision` | no | Datos de la captura |
+| `metadatos` | no | JSON (hasta 2 KB) con lo que calculó el celular: calidad, detección, ancho y alto. Para la fase 5 |
+
+- El servidor valida el contenido real y **re-encodea la foto a JPEG** (se descartan el original y sus metadatos EXIF).
+- La guarda con un **nombre generado por el servidor** (`<toma>.jpg`) en `FILES_BASE/<inspección>/` y la copia comprimida en `zip/`, que es la que descarga GLM.
+- Una foto nueva (otro `foto_id`) para la misma toma reemplaza a la anterior.
+- Respuesta 200: `{"toma": "...", "foto_id": "...", "estado": "PENDIENTE", "duplicada": false}`.
+
+### `POST /recepcion/confirmar` (JSON)
+
+```json
+{ "id": "<hash>", "preguntas": [{ "id": "027", "respuesta": "45000" }, { "id": "006", "respuesta": "NO" }, { "id": "CartaDanio", "respuesta": "Sin daños" }] }
+```
+
+- Valida que estén todas las preguntas de la inspección (las de opciones, con una opción válida) y que haya foto de **todas las tomas obligatorias**. La oblea VTV solo si la respuesta a la 006 es "SI".
+- La descripción de cada pregunta la pone el servidor, no el cliente.
+- Guarda el estado `RECIBIDA` y el envío a GLM `PENDIENTE`. Después cierra el link (`Estado = 0`, el mismo `UPDATE` que hace hoy `/api/grabar_inspeccion`).
+- **Idempotente:** si ya estaba confirmada responde 200 con `ya_confirmada: true` (aunque el link ya esté cerrado) y no duplica nada.
+- Respuesta 200: `{"estado": "RECIBIDA", "ya_confirmada": false}`.
+- **No llama a GLM:** el envío lo hace el comando `enviar_inspecciones_glm`.
+
+### `POST /recepcion/estado` (JSON `{"id": "<hash>"}`)
+
+Devuelve lo recibido hasta ahora: `{"estado", "confirmada", "fotos": {"<toma>": {"foto_id", "estado", "motivo"}}}`. Queda disponible para el modo corrección (fase 6); el frontend hoy no lo usa.
+
+### Estado de cada inspección (en disco, sin cambios en la base)
+
+`FILES_BASE/<inspección>/estado.json`, detrás de `EstadoInspeccionRepositoryInterface`. Se escribe con un bloqueo por inspección (Lock de Symfony) y en forma atómica (temporal + renombre). Contiene:
+
+- **Inspección:** `estado` (`EN_CARGA` → `RECIBIDA`; `VALIDANDO`, `OBSERVADA`, `APROBADA` y `ESCALADA` se usan desde la fase 5), `intentos` (fase 6), `confirmada`.
+- **Por foto:** `foto_id`, `archivo`, `descripcion` (título de la etapa), `orden`, `estado` (`PENDIENTE` / `APROBADA` / `OBJETADA`), `motivo`, `origen` (`app`), fechas, GPS, `sha256` y `metadatos`.
+- **Respuestas.**
+- **`envio_glm`:** `estado` (`NO_CORRESPONDE`, `PENDIENTE`, `ENVIANDO`, `ENVIADO`, `ERROR`, `FALLIDO`), `intentos`, `proximo_intento`, `ultimo_error`, `inicio`, `enviado`.
+- Versionado con `esquema`.
+
+### Envío a GLM: comando `enviar_inspecciones_glm`
+
+`src/Command/EnviarInspeccionesGlm.php` y `src/Service/Recepcion/EnvioGlmService.php`.
+
+- Toma las inspecciones confirmadas con envío `PENDIENTE`, o `ERROR` cuyo próximo intento ya venció.
+- Las marca `ENVIANDO` con bloqueo, así que dos procesos no envían la misma.
+- Hace los mismos `UPDATE` que hoy (`InspecNov.InsNIdExterno` y `InsNObs`) **antes** de llamar a GLM. Después llama al web service con **el mismo JSON** que arma `/api/grabar_inspeccion`: los links de descarga usan `/api/descargar_imagen`, como siempre.
+- Usa un método nuevo, `Rest::enviar_inspeccion_glm`: timeout de conexión de 10 s y total de 60 s, y lanza error si GLM no responde 2xx. El método viejo no se tocó.
+- **Reintentos:** 1 min, 5 min, 15 min, 30 min, 1 h, 3 h y 6 h. Al intento 8 queda `FALLIDO` (aparece en el log y hay que revisarlo a mano). Un `ENVIADO` no se reenvía nunca.
+- Un `ENVIANDO` de más de 15 minutos (proceso cortado) se reintenta. **En ese caso puede llegar duplicado a GLM**, si el corte fue justo después de que GLM lo recibió.
+
+---
+
 ## 3. Variables de entorno usadas (solo nombres)
 
 `APP_ENV`, `APP_SECRET`, `VERSION`, `ENVIO_EMAILS`, `CORREO_ENVIOS`, `LOGS`, `APP_TIMEZONE`, `JWT_SECRET_KEY`, `JWT_PUBLIC_KEY`, `JWT_PASSPHRASE`, `JWT_TTL` (sin uso), `BD_COM`, `USUARIO_BD_COM`, `PASSWORD_BD_COM`, `LOCK_DSN`, `BASE_URL`, `BASE_ENLACE`, `ASSETS_URL`, `FILES_BASE`, `URL_ENDPOINT_INSPECCION_GLM`, `DATOS_CLAIMS`, `TTL_ENLACE` (segundos), `URL_REDIRECCION_FRONT`, `USER`, `ENCRYPT_KEY`, `ENCRYPT_IV`, `HASH_USUARIO_INFO`, `HASH_USUARIO_GLM`, `CORS_ALLOW_ORIGIN`.
@@ -242,7 +331,14 @@ Renderiza `Index/index.html.twig` sin variables. Es una vista de prueba.
 | `InspecNov` (GLM) | `EmpCod`, `InsNNroInterno`, `InsNRamCod`, `InsNIdExterno`, `InsNObs`, `InsNSolNro` | UPDATE, JOIN |
 | `SolRieCob` (GLM) | `EmpCod`, `RamCod`, `SolNro`, `Sol14CobCod` | SELECT |
 
-## 5. Diferencias con el frontend Angular actual
+## 5. Diferencias con el frontend Angular (antes de la fase 2)
+
+> Resuelto en la fase 2. El frontend ahora:
+> - lee `id` de la URL y llama a `/solicitar_datos`;
+> - arma tomas y preguntas desde la respuesta;
+> - envía todo a `/api/grabar_inspeccion` con las fotos como dataURL en texto.
+>
+> Ver `docs/plan.md`.
 
 | Tema | Angular hoy | Contrato real |
 |---|---|---|

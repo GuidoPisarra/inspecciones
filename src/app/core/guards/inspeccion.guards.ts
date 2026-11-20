@@ -2,45 +2,51 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { combineLatest, map, take } from 'rxjs';
-import { selectDatosInspeccion, selectInspeccionId } from '../store/inspeccion/inspeccion.selectors';
+import { selectCarga, selectEstadoEnvio, selectRespuestas } from '../store/inspeccion/inspeccion.selectors';
 import { selectTomasCompletas } from '../../features/components/camera-capture/store/selectors/imagen-vehiculo.selector';
 
-/** El formulario solo se puede abrir después de tocar "Comenzar" en el inicio. */
+/** El formulario solo se puede abrir con un link válido y antes de enviar. */
 export const inspeccionIniciadaGuard: CanActivateFn = () => {
   const store = inject(Store);
   const router = inject(Router);
-  return store.select(selectInspeccionId).pipe(
+  return combineLatest([store.select(selectCarga), store.select(selectEstadoEnvio)]).pipe(
     take(1),
-    map((id) => (id ? true : router.createUrlTree(['/inicio'])))
-  );
-};
-
-/** La cámara requiere los datos del formulario completos. */
-export const datosCompletosGuard: CanActivateFn = () => {
-  const store = inject(Store);
-  const router = inject(Router);
-  return combineLatest([store.select(selectInspeccionId), store.select(selectDatosInspeccion)]).pipe(
-    take(1),
-    map(([id, datos]) => {
-      if (!id) return router.createUrlTree(['/inicio']);
-      return datos ? true : router.createUrlTree(['/formulario']);
+    map(([carga, envio]) => {
+      if (carga !== 'lista') return router.createUrlTree(['/inicio']);
+      return envio === 'enviada' ? router.createUrlTree(['/finish']) : true;
     })
   );
 };
 
-/** La revisión requiere los datos y todas las fotos. */
+/** La cámara requiere las preguntas respondidas. */
+export const datosCompletosGuard: CanActivateFn = () => {
+  const store = inject(Store);
+  const router = inject(Router);
+  return combineLatest([store.select(selectCarga), store.select(selectRespuestas), store.select(selectEstadoEnvio)]).pipe(
+    take(1),
+    map(([carga, respuestas, envio]) => {
+      if (carga !== 'lista') return router.createUrlTree(['/inicio']);
+      if (envio === 'enviada') return router.createUrlTree(['/finish']);
+      return respuestas ? true : router.createUrlTree(['/formulario']);
+    })
+  );
+};
+
+/** La revisión requiere las respuestas y todas las fotos. */
 export const fotosCompletasGuard: CanActivateFn = () => {
   const store = inject(Store);
   const router = inject(Router);
   return combineLatest([
-    store.select(selectInspeccionId),
-    store.select(selectDatosInspeccion),
+    store.select(selectCarga),
+    store.select(selectRespuestas),
     store.select(selectTomasCompletas),
+    store.select(selectEstadoEnvio),
   ]).pipe(
     take(1),
-    map(([id, datos, completas]) => {
-      if (!id) return router.createUrlTree(['/inicio']);
-      if (!datos) return router.createUrlTree(['/formulario']);
+    map(([carga, respuestas, completas, envio]) => {
+      if (carga !== 'lista') return router.createUrlTree(['/inicio']);
+      if (envio === 'enviada') return true;
+      if (!respuestas) return router.createUrlTree(['/formulario']);
       return completas ? true : router.createUrlTree(['/camera-capture']);
     })
   );

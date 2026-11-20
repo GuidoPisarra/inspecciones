@@ -1,0 +1,103 @@
+{
+  "informacion": [
+    {
+      "rama": "4",
+      "titulo": "Datos del vehículo",
+      "descripcion": "Responda las preguntas que se muestran a continuación.",
+      "html": "<div class='contenedor-pagina'></div>",
+      "imagen": null,
+      "capturaFoto": "0",
+      "boton": "",
+      "posicion": "1",
+      "claseCss": null
+    },
+    {
+      "rama": "4",
+      "titulo": "Lateral Izquierdo",
+      "descripcion": "Foto del lateral izquierdo.",
+      "html": "<div class='contenedor-pagina'></div>",
+      "imagen": "/images/delantera-izq.png",
+      "capturaFoto": "1",
+      "boton": "captureButtonLateralIzquierdo",
+      "posicion": "2",
+      "claseCss": "imagen-otros"
+    },
+    {
+      "rama": "4",
+      "titulo": "Lateral derecho",
+      "descripcion": "Foto del lateral derecho.",
+      "html": "<div class='contenedor-pagina'></div>",
+      "imagen": "/images/delantera-der.png",
+      "capturaFoto": "1",
+      "boton": "captureButtonLateralDerecho",
+      "posicion": "3",
+      "claseCss": "imagen-otros"
+    },
+    {
+      "rama": "4",
+      "titulo": "Trasera",
+      "descripcion": "Foto trasera.",
+      "html": "<div class='contenedor-pagina'></div>",
+      "imagen": "/images/dorso.png",
+      "capturaFoto": "1",
+      "boton": "captureButtonTrasera",
+      "posicion": "4",
+      "claseCss": "imagen-otros"
+    },
+    {
+      "rama": "4",
+      "titulo": "Frente",
+      "descripcion": "Foto del frente.",
+      "html": "<div class='contenedor-pagina'></div>",
+      "imagen": "/images/frente-auto.png",
+      "capturaFoto": "1",
+      "boton": "captureButtonFrente",
+      "posicion": "5",
+      "claseCss": "imagen-otros"
+    },
+    {
+      "rama": "4",
+      "titulo": "Parabrisas interior",
+      "descripcion": "Foto del parabrisas interior.",
+      "html": "<div class='contenedor-pagina'></div>",
+      "imagen": "/images/parabrisa-dentro-vehiculo.png",
+      "capturaFoto": "1",
+      "boton": "captureButtonParabrisasDentro",
+      "posicion": "6",
+      "claseCss": "imagen-otros"
+    },
+    {
+      "rama": "4",
+      "titulo": "Enviar",
+      "descripcion": "Enviar.",
+      "html": "<div class='contenedor-pagina'></div>",
+      "imagen": null,
+      "capturaFoto": "0",
+      "boton": "",
+      "posicion": "7",
+      "claseCss": null
+    }
+  ],
+  "preguntas": [
+    {
+      "idPregunta": "027",
+      "descripcion": "KILOMETRAJE",
+      "respuesta": []
+    },
+    {
+      "idPregunta": "006",
+      "descripcion": "OBLEA TECNICA-POSEE VTV",
+      "respuesta": {
+        "SI": "SI",
+        "NO": "NO"
+      }
+    },
+    {
+      "idPregunta": "CartaDanio",
+      "descripcion": "CARTA DE DAÑO",
+      "respuesta": []
+    }
+  ],
+  "inspeccion": "1234567",
+  "rama": "4"
+}

@@ -1,24 +1,23 @@
 .container {
   position: relative;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
-  color: #fff;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
-  margin-top: 5%;
+  padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  color: #fff;
   background-image: url('../../../../assets/images/huella-fondo.png');
   background-size: cover;
-  font-size: 20px;
 }
 
 .container::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   background-color: rgba(0, 0, 0, 0.8);
   z-index: 1;
 }
@@ -28,140 +27,121 @@
 }
 
 .formulario {
-  margin-top: 10px;
   display: flex;
   flex-direction: column;
-  width: 80%;
+  width: 100%;
+  max-width: 480px;
 }
 
 .form-title {
-  margin-top: 15px;
-  margin-bottom: 50px;
+  margin: 8px 0 28px;
   text-align: center;
-  font-size: 37px;
+  font-size: 28px;
   font-weight: 600;
-  z-index: 3;
 }
 
 .form-field {
   width: 100%;
-  margin-bottom: 20px;
+  margin-bottom: 24px;
 }
 
 .field-label {
-  font-size: 18px;
-  font-weight: bold;
   display: block;
   margin-bottom: 8px;
+  padding: 0;
+  font-size: 18px;
+  font-weight: bold;
   color: #fff;
 }
 
-.input-km,
+/* 16px como mínimo: con menos, iOS hace zoom al enfocar el campo */
+.input-texto,
 .input-textarea {
   width: 100%;
-  font-size: 14px;
+  box-sizing: border-box;
+  padding: 10px 4px;
+  font-size: 16px;
+  font-family: inherit;
+  color: #fff;
   border: none;
   border-bottom: 1px solid #ccc;
   border-radius: 4px;
   background-color: transparent;
-  color: var(--color-text-primary);
-  box-sizing: border-box;
+
+  &:focus {
+    outline: none;
+    border-bottom-color: #CE205F;
+  }
 }
 
-.input-km {
-  min-height: 50px;
+.input-texto {
+  min-height: 48px;
 }
 
 .input-textarea {
-  min-height: 100px;
+  min-height: 110px;
   resize: vertical;
 }
 
-/* Estilo para el switch */
-.switch-container {
-  display: flex;
+.opciones {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.opcion {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  margin-top: 25px;
-  margin-bottom: 30px;
-}
-
-.switch-text {
-  margin-right: 10px;
-  font-size: 20px;
-}
-
-.switch {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 50px;
-}
-
-.switch input {
-  opacity: 0;
-  width: 0;
-  height: 20px;
-}
-
-.slider {
-  position: absolute;
-  cursor: pointer;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: #CE205F;
-  transition: 0.4s;
-  border-radius: 34px;
-}
-
-.slider:before {
-  position: absolute;
-  content: "";
-  height: 20px;
-  width: 20px;
-  border-radius: 50%;
-  left: 4px;
-  bottom: 3px;
-  background-color: white;
-  transition: 0.4s;
-}
-
-input:checked+.slider {
-  background-color: #4caf50;
-}
-
-input:checked+.slider:before {
-
-  transform: translateX(22px);
-}
-
-
-.btn-continuar {
-  display: inline-block;
-  padding: 15px 30px;
-  margin-top: 20px;
-  width: 100%;
-  font-size: 18px;
+  justify-content: center;
+  min-width: 96px;
+  min-height: 48px;
+  margin: 0 8px 8px 0;
+  padding: 0 16px;
+  box-sizing: border-box;
+  font-size: 17px;
   font-weight: bold;
-  text-align: center;
-  color: var(--color-text-primary);
-  background-color: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.7);
   border-radius: 8px;
-  border: 2px solid #fff;
-  transition: all 0.3s ease-in-out;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  &.elegida {
+    background-color: #CE205F;
+    border-color: #CE205F;
+  }
+
+  &:focus-within {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+.ayuda {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: #bdbdbd;
 }
 
 .char-count {
-  font-size: 16px;
+  margin-top: 4px;
+  font-size: 14px;
   color: #999;
-  margin-top: 5px;
 }
 
-/*  Estilo error */
 .error {
-  color: #CE205F;
-  font-size: 20px;
-  margin-top: 5px;
+  margin-top: 6px;
+  font-size: 16px;
+  color: #ff5c8d;
+}
+
+.btn-continuar {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px 20px;
+  font-size: 18px;
 }

@@ -1,0 +1,11 @@
+{
+  "/backend": {
+    "target": "http://localhost/app_inspecciones_back/public",
+    "secure": false,
+    "changeOrigin": true,
+    "pathRewrite": {
+      "^/backend": ""
+    },
+    "logLevel": "warn"
+  }
+}

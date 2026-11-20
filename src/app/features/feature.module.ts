@@ -42,6 +42,7 @@ import { PasosComponent } from './components/pasos/pasos.component';
   ],
   exports: [
     SpinnerComponent,
+    SpinnerMaxScreenComponent,
   ],
 })
 export class FeatureModule { }

@@ -1,0 +1,4 @@
+<div *ngIf="(conexion.enLinea$ | async) === false" class="aviso-conexion" role="status" aria-live="polite">
+  <strong>Sin conexión.</strong> Podés seguir: todo queda guardado en el celular.
+  Si cerrás la página, volvé a abrir el link.
+</div>

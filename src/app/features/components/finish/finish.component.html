@@ -2,37 +2,35 @@
   <app-pasos [actual]="3"></app-pasos>
 
   <!-- Inspección enviada -->
-  <section *ngIf="vm.resumen.enviada; else revision" class="exito">
-    <h2>¡Inspección enviada!</h2>
-    <p>Recibimos los datos y las {{ vm.resumen.total }} fotos del vehículo <strong>{{ vm.datos?.patente }}</strong>.</p>
-    <p class="numero">Nº de inspección: <strong>{{ vm.id }}</strong></p>
-    <button type="button" class="btn-primario" (click)="nuevaInspeccion()">Nueva inspección</button>
+  <section *ngIf="vm.estado.envio === 'enviada'; else revision" class="exito" role="status">
+    <h2>¡Listo, recibimos tu inspección!</h2>
+    <p *ngIf="!vm.estado.envioDudoso">Llegaron las respuestas y las {{ vm.tomas.length }} fotos del vehículo.</p>
+    <p *ngIf="vm.estado.envioDudoso">
+      La conexión se cortó durante el envío, pero el sistema ya registró tu inspección.
+      Si tenés dudas, consultá con tu productor.
+    </p>
+    <p class="numero" *ngIf="vm.estado.inspeccion">Nº de inspección: <strong>{{ vm.estado.inspeccion }}</strong></p>
+    <p>Ya podés cerrar esta página.</p>
   </section>
 
   <ng-template #revision>
     <h2>Revisá y enviá</h2>
 
-    <section class="tarjeta datos" *ngIf="vm.datos as d">
+    <section class="tarjeta datos">
       <div class="tarjeta-titulo">
         <h3>Datos del vehículo</h3>
-        <button *ngIf="editable(vm.estadoInspeccion)" type="button" class="link" (click)="editarDatos()">Editar</button>
+        <button *ngIf="editable(vm.estado.envio)" type="button" class="link" (click)="editarDatos()">Editar</button>
       </div>
       <dl>
-        <dt>Póliza</dt>
-        <dd>{{ d.poliza }}</dd>
-        <dt>Patente</dt>
-        <dd>{{ d.patente }}</dd>
-        <dt>Kilometraje</dt>
-        <dd>{{ d.kilometraje | number:'1.0-0' }} km</dd>
-        <dt>VTV</dt>
-        <dd>{{ d.tieneVtv ? 'Sí' : 'No' }}</dd>
-        <dt>Carta de daño</dt>
-        <dd>{{ d.cartaDanio }}</dd>
+        <ng-container *ngFor="let pregunta of vm.preguntas">
+          <dt>{{ pregunta.etiqueta }}</dt>
+          <dd>{{ respuesta(pregunta, vm.respuestas) }}</dd>
+        </ng-container>
       </dl>
     </section>
 
     <div class="card-container">
-      <ng-container *ngFor="let toma of tomas">
+      <ng-container *ngFor="let toma of vm.tomas">
         <div *ngIf="vm.imagenesPorToma[toma.id] as imagen" class="card">
           <img class="card-image" [src]="imagen.url" [alt]="toma.titulo">
           <div class="card-content">
@@ -44,31 +42,11 @@
             <p *ngIf="imagen.deteccion" class="detalle">Vehículo detectado ({{ imagen.deteccion.confianza }}%)</p>
             <p *ngIf="imagen.calidad.oscura" class="aviso">Foto oscura</p>
             <p *ngIf="imagen.calidad.borrosa" class="aviso">Foto posiblemente movida</p>
-
-            <ng-container *ngIf="toma.leerPatente && vm.patentes[imagen.id] as lectura">
-              <p *ngIf="lectura.estado === 'leyendo'" class="detalle">Leyendo patente…</p>
-              <p *ngIf="lectura.estado === 'no-leida'" class="detalle">No se pudo leer la patente</p>
-              <p *ngIf="lectura.estado === 'leida' && lectura.coincide !== false" class="ok">
-                Patente leída: {{ lectura.texto }}<span *ngIf="lectura.coincide"> (coincide)</span>
-              </p>
-              <p *ngIf="lectura.estado === 'leida' && lectura.coincide === false" class="aviso">
-                Se leyó {{ lectura.texto }}, distinta a la declarada ({{ vm.datos?.patente }})
-              </p>
-            </ng-container>
-
-            <p class="estado" [ngClass]="'estado-' + vm.estados[imagen.id]">
-              {{ textoEstado(vm.estados[imagen.id]) }}
-              <span *ngIf="vm.errores[imagen.id]"> · {{ vm.errores[imagen.id] }}</span>
+            <p *ngIf="porFoto && vm.subidas[imagen.id] as subida" class="subida" [ngClass]="'subida-' + subida">
+              {{ textoSubida[subida] }}
             </p>
-
-            <div class="acciones">
-              <button *ngIf="editable(vm.estadoInspeccion)" type="button" class="btn-secundario" (click)="repetirFoto(toma)">
-                Repetir foto
-              </button>
-              <button *ngIf="vm.estados[imagen.id] === 'error' && vm.estadoInspeccion === 'datos-enviados'" type="button"
-                class="btn-secundario" (click)="reintentar(imagen.id)">
-                Reintentar
-              </button>
+            <div class="acciones" *ngIf="editable(vm.estado.envio)">
+              <button type="button" class="btn-secundario" (click)="repetirFoto(toma)">Repetir foto</button>
             </div>
           </div>
         </div>
@@ -76,24 +54,28 @@
     </div>
 
     <section class="envio">
-      <p *ngIf="vm.estadoInspeccion === 'error-datos'" class="error">
-        No se pudo enviar la inspección: {{ vm.errorInspeccion }}
-      </p>
-      <p *ngIf="vm.estadoInspeccion === 'enviando-datos'">Enviando datos…</p>
-
-      <ng-container *ngIf="vm.estadoInspeccion === 'datos-enviados'">
-        <p>Enviando fotos: {{ vm.resumen.subidas }} de {{ vm.resumen.total }}</p>
+      <ng-container *ngIf="vm.estado.envio === 'enviando'">
+        <p role="status">
+          {{ vm.estado.reintentosAutomaticos > 0 ? 'Reintentando el envío…' : 'Enviando la inspección…' }}
+          {{ vm.estado.progreso }}%
+        </p>
         <div class="barra">
-          <div class="relleno" [style.width.%]="vm.resumen.total ? (vm.resumen.subidas / vm.resumen.total) * 100 : 0"></div>
+          <div class="relleno" [style.width.%]="vm.estado.progreso"></div>
         </div>
-        <ng-container *ngIf="vm.resumen.errores > 0 && vm.resumen.subiendo === 0">
-          <p class="error">{{ vm.resumen.errores }} foto(s) no se pudieron enviar.</p>
-          <button type="button" class="btn-primario" (click)="reintentarFallidas(vm.estados)">Reintentar fallidas</button>
-        </ng-container>
+        <p class="aviso">No cierres esta página hasta que termine. Si se corta, lo que hiciste queda guardado.</p>
       </ng-container>
 
-      <button *ngIf="editable(vm.estadoInspeccion)" type="button" class="btn-primario" (click)="enviar()">
-        {{ vm.estadoInspeccion === 'error-datos' ? 'Reintentar envío' : 'Enviar inspección' }}
+      <ng-container *ngIf="vm.estado.envio === 'error' && vm.estado.errorEnvio as error">
+        <p class="error" role="alert">{{ mensajes[error.codigo].texto }}</p>
+        <p *ngIf="error.idError" class="detalle">Código para soporte: {{ error.idError }}</p>
+      </ng-container>
+
+      <button *ngIf="vm.estado.envio === 'borrador'" type="button" class="btn-primario" (click)="enviar()">
+        Enviar inspección
+      </button>
+      <button *ngIf="vm.estado.envio === 'error' && vm.estado.errorEnvio && mensajes[vm.estado.errorEnvio.codigo].reintentar"
+        type="button" class="btn-primario" (click)="reintentar()">
+        Reintentar
       </button>
     </section>
   </ng-template>

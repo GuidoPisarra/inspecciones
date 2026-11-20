@@ -1,10 +1,44 @@
-<div class="container">
-  <img src="assets/images/logo-lps.png" alt="Logo" class="logo">
-  <h1>Inspección</h1>
-  <button type="button" class="content" (click)="start()">
-    <img [src]="autoImage" alt="Vehiculo" class="auto">
-    <span class="texto-comenzar">
-      Comenzar
-    </span>
-  </button>
+<div class="container" *ngIf="vm$ | async as vm">
+  <app-spinner-max-screen
+    [visible]="vm.carga === 'inicial' || vm.carga === 'cargando' || (vm.carga === 'lista' && vm.restauracion === 'pendiente')"
+    texto="Verificando el link…"></app-spinner-max-screen>
+
+  <img src="assets/images/logo-lps.png" alt="La Perseverancia Seguros" class="logo">
+
+  <section *ngIf="vm.carga === 'lista' && vm.restauracion === 'lista'" class="bienvenida">
+    <h1>Inspección de tu vehículo</h1>
+    <p class="numero" *ngIf="vm.numero">Inspección Nº {{ vm.numero }}</p>
+    <p *ngIf="vm.desdeCache" class="aviso-cache" role="status">
+      No pudimos conectarnos, pero seguimos con lo que ya tenías guardado en el celular.
+    </p>
+
+    <ng-container *ngIf="vm.retomada; else nueva">
+      <p class="retomar">Ya habías empezado esta inspección: tenés {{ vm.avance.fotos }} de {{ vm.avance.total }} fotos.</p>
+      <button type="button" class="btn-primario comenzar" (click)="continuar(vm.avance.destino)">
+        Continuar donde lo dejaste
+      </button>
+    </ng-container>
+
+    <ng-template #nueva>
+      <img src="assets/images/auto-detras-inicio.png" alt="" class="auto">
+      <ol class="pasos">
+        <li>Respondé unas preguntas sobre el vehículo.</li>
+        <li>Sacale las fotos que te vamos a pedir.</li>
+        <li>Revisá todo y envialo.</li>
+      </ol>
+      <p class="aviso">
+        Tené el vehículo a mano y buscá un lugar con buena luz. Lleva unos 5 minutos.
+        Si se corta la señal o cerrás la página, lo que hiciste queda guardado en el celular.
+      </p>
+      <button type="button" class="btn-primario comenzar" (click)="comenzar()">Comenzar</button>
+    </ng-template>
+  </section>
+
+  <section *ngIf="vm.carga === 'error' && vm.error as codigo" class="error-enlace" role="alert">
+    <h1>{{ mensajes[codigo].titulo }}</h1>
+    <p>{{ mensajes[codigo].texto }}</p>
+    <button *ngIf="mensajes[codigo].reintentar" type="button" class="btn-primario" (click)="reintentar()">
+      Reintentar
+    </button>
+  </section>
 </div>

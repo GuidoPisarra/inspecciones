@@ -1,0 +1,11 @@
+.aviso-conexion {
+  position: sticky;
+  top: 0;
+  z-index: 900;
+  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+  font-size: 14px;
+  line-height: 1.4;
+  color: #1e1e1e;
+  background: #ffb74d;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}

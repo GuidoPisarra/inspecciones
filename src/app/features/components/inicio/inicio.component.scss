@@ -1,57 +1,100 @@
 .container {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
   color: #fff;
-  padding: 20px;
-  margin-top: 20%;
-}
-
-.logo {
-  width: 100%;
-  margin-top: 50px;
-  align-self: center;
-}
-
-.content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  position: absolute;
-  margin-top: 60%;
-  width: 90%;
-}
-
-.auto {
-  width: 100%;
-  z-index: -1;
-}
-
-h1 {
-  position: absolute;
-  top: 30%;
-  font-size: 2em;
-  font-weight: bold;
   text-align: center;
 }
 
-.texto-comenzar {
-  position: absolute;
-  bottom: 35%;
-  padding: 10px 20px;
-  font-size: 1.5rem;
-  background-color: transparent;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
+.logo {
+  width: min(70%, 280px);
+  margin: 8px 0 24px;
 }
 
-button.content {
-  background: none;
-  border: none;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
+section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+}
+
+h1 {
+  font-size: 26px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.numero {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.auto {
+  width: min(85%, 360px);
+  margin: 8px 0 16px;
+}
+
+.pasos {
+  text-align: left;
+  margin: 0 0 16px;
+  padding-left: 22px;
+  line-height: 1.6;
+  font-size: 16px;
+  color: #e0e0e0;
+}
+
+.aviso {
+  font-size: 15px;
+}
+
+.aviso-cache {
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 15px;
+  color: #1e1e1e;
+  background: #ffb74d;
+}
+
+.retomar {
+  margin: 16px 0 8px;
+  font-size: 17px;
+  color: #f0f0f0;
+}
+
+.comenzar {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 18px;
+  padding: 14px 20px;
+}
+
+.error-enlace {
+  margin-top: 16px;
+
+  p {
+    font-size: 16px;
+    margin-bottom: 24px;
+  }
+
+  .btn-primario {
+    width: 100%;
+  }
+}
+
+/* Horizontal: el auto ocupa demasiado alto */
+@media (orientation: landscape) and (max-height: 500px) {
+  .logo {
+    width: 160px;
+    margin-bottom: 12px;
+  }
+
+  .auto {
+    display: none;
+  }
 }

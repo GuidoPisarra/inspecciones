@@ -37,6 +37,11 @@ yarn-error.log
 testem.log
 /typings
 
+# Playwright
+/e2e/resultados
+/test-results
+/playwright-report
+
 # System files
 .DS_Store
 Thumbs.db

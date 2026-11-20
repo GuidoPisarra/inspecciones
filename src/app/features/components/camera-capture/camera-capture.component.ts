@@ -3,12 +3,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { Subscription } from 'rxjs';
 import { CalidadImagen, DeteccionVehiculo, ImagenVehiculo, Ubicacion } from './models/ImagenVehiculo';
-import { Toma, TomaId, TOMAS } from './models/tomas';
+import { Toma } from './models/tomas';
 import { ImagenVehiculoActions } from './store/actions/imagen-vehiculo.actions';
 import { selectImagenesPorToma } from './store/selectors/imagen-vehiculo.selector';
-import { selectDatosInspeccion } from '../../../core/store/inspeccion/inspeccion.selectors';
+import { selectTomas } from '../../../core/store/inspeccion/inspeccion.selectors';
 import { DetectorVehiculoService } from '../../../core/services/detector-vehiculo.service';
-import { PatenteOcrService } from '../../../core/services/patente-ocr.service';
 import { ConfirmacionService } from '../../../core/services/confirmacion.service';
 import { analizarCalidad } from '../../../core/utils/calidad-imagen';
 import { crearId } from '../../../core/utils/id';
@@ -43,10 +42,11 @@ const DURACION_MENSAJE_MS = 5000;
   styleUrls: ['./camera-capture.component.scss']
 })
 export class CameraCaptureComponent implements OnInit, OnDestroy {
-  protected readonly tomas = TOMAS;
+  /** Tomas de la rama que corresponden según las respuestas (ver tomas.ts) */
+  protected tomas: Toma[] = [];
   protected fase: Fase = 'permiso';
-  protected tomaActual: Toma = TOMAS[0];
-  protected imagenesPorToma: Partial<Record<TomaId, ImagenVehiculo>> = {};
+  protected tomaActual!: Toma;
+  protected imagenesPorToma: Record<string, ImagenVehiculo> = {};
   protected previsualizacion: Previsualizacion | null = null;
   protected analizando = false;
   protected modeloListo = false;
@@ -62,7 +62,6 @@ export class CameraCaptureComponent implements OnInit, OnDestroy {
   private watchId: number | null = null;
   private intervaloDeteccion: ReturnType<typeof setInterval> | null = null;
   private detectandoEnVivo = false;
-  private patenteDeclarada: string | null = null;
   private subs = new Subscription();
   private mediaVertical?: MediaQueryList;
   private onCambioOrientacion = (e: MediaQueryListEvent) => this.zone.run(() => (this.esVertical = e.matches));
@@ -89,7 +88,6 @@ export class CameraCaptureComponent implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private store: Store,
     private detector: DetectorVehiculoService,
-    private ocr: PatenteOcrService,
     private confirmacion: ConfirmacionService,
     private zone: NgZone,
   ) { }
@@ -104,11 +102,12 @@ export class CameraCaptureComponent implements OnInit, OnDestroy {
       });
 
     this.subs.add(this.store.select(selectImagenesPorToma).subscribe((porToma) => (this.imagenesPorToma = porToma)));
-    this.subs.add(this.store.select(selectDatosInspeccion).subscribe((datos) => (this.patenteDeclarada = datos?.patente ?? null)));
+    // El guard garantiza que el link ya está cargado: el store emite las tomas en forma sincrónica
+    this.subs.add(this.store.select(selectTomas).subscribe((tomas) => (this.tomas = tomas)));
 
-    // Se puede entrar con ?toma=frente para repetir una foto puntual
+    // Se puede entrar con ?toma=<id> para repetir una foto puntual
     const pedida = this.route.snapshot.queryParamMap.get('toma');
-    this.tomaActual = TOMAS.find((t) => t.id === pedida) ?? this.primeraTomaPendiente() ?? TOMAS[0];
+    this.tomaActual = this.tomas.find((t) => t.id === pedida) ?? this.primeraTomaPendiente() ?? this.tomas[0];
 
     this.mediaVertical = window.matchMedia('(orientation: portrait)');
     this.esVertical = this.mediaVertical.matches;
@@ -329,9 +328,7 @@ export class CameraCaptureComponent implements OnInit, OnDestroy {
     this.store.dispatch(ImagenVehiculoActions.agregarImagen({ imagen }));
     this.previsualizacion = null;
 
-    if (toma.leerPatente) this.leerPatente(imagen);
-
-    const siguiente = TOMAS.find((t) => t.id !== toma.id && !this.imagenesPorToma[t.id]);
+    const siguiente = this.tomas.find((t) => t.id !== toma.id && !this.imagenesPorToma[t.id]);
     if (siguiente) {
       this.seleccionarToma(siguiente);
     } else {
@@ -339,39 +336,22 @@ export class CameraCaptureComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Lee la patente en segundo plano y la compara con la declarada en el formulario. */
-  private async leerPatente(imagen: ImagenVehiculo): Promise<void> {
-    const id = imagen.id;
-    this.store.dispatch(ImagenVehiculoActions.lecturaPatente({ id, lectura: { estado: 'leyendo', texto: null, coincide: null } }));
-    try {
-      const texto = await this.ocr.leerPatente(imagen.archivo);
-      const coincide = texto && this.patenteDeclarada ? texto === this.patenteDeclarada : null;
-      this.store.dispatch(ImagenVehiculoActions.lecturaPatente({
-        id,
-        lectura: { estado: texto ? 'leida' : 'no-leida', texto, coincide },
-      }));
-    } catch (error) {
-      console.warn('No se pudo leer la patente:', error);
-      this.store.dispatch(ImagenVehiculoActions.lecturaPatente({ id, lectura: { estado: 'no-leida', texto: null, coincide: null } }));
-    }
-  }
-
   // ---------- Navegación entre tomas ----------
 
   protected get indiceTomaActual(): number {
-    return TOMAS.indexOf(this.tomaActual) + 1;
+    return this.tomas.indexOf(this.tomaActual) + 1;
   }
 
   protected get cantidadFotos(): number {
-    return TOMAS.filter((t) => !!this.imagenesPorToma[t.id]).length;
+    return this.tomas.filter((t) => !!this.imagenesPorToma[t.id]).length;
   }
 
   protected get nombresTomas(): string {
-    return TOMAS.map((t) => t.titulo.toLowerCase()).join(', ');
+    return this.tomas.map((t) => t.titulo.toLowerCase()).join(', ');
   }
 
   private primeraTomaPendiente(): Toma | null {
-    return TOMAS.find((t) => !this.imagenesPorToma[t.id]) ?? null;
+    return this.tomas.find((t) => !this.imagenesPorToma[t.id]) ?? null;
   }
 
   protected seleccionarToma(toma: Toma): void {
@@ -408,7 +388,7 @@ export class CameraCaptureComponent implements OnInit, OnDestroy {
     if (!ok) return;
     Object.values(this.imagenesPorToma).forEach((imagen) => imagen && URL.revokeObjectURL(imagen.url));
     this.store.dispatch(ImagenVehiculoActions.limpiarImagenes());
-    this.seleccionarToma(TOMAS[0]);
+    this.seleccionarToma(this.tomas[0]);
   }
 
   protected continuar(): void {

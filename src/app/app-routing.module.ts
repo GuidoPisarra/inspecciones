@@ -6,6 +6,8 @@ import { CameraCaptureComponent } from './features/components/camera-capture/cam
 import { FinishComponent } from './features/components/finish/finish.component';
 import { datosCompletosGuard, fotosCompletasGuard, inspeccionIniciadaGuard } from './core/guards/inspeccion.guards';
 
+// El backend redirige a URL_REDIRECCION_FRONT?id=<hash>&...; cualquier ruta desconocida
+// (ej. /home) termina en el inicio conservando la query.
 const routes: Routes = [
   { path: '', redirectTo: 'inicio', pathMatch: 'full' },
   { path: 'inicio', component: InicioComponent },

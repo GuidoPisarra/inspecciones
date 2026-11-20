@@ -1,19 +1,20 @@
-import { Component, OnInit } from '@angular/core';
-import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Component, ElementRef, OnInit } from '@angular/core';
+import { FormControl, FormGroup, ValidatorFn, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
-import { take } from 'rxjs';
-import { DatosInspeccion, normalizarPatente, PATENTE_REGEX } from '../../../core/models/inspeccion';
-import { DetectorVehiculoService } from '../../../core/services/detector-vehiculo.service';
+import { combineLatest, take } from 'rxjs';
+import { Pregunta, Respuestas } from '../../../core/models/inspeccion';
 import { InspeccionActions } from '../../../core/store/inspeccion/inspeccion.actions';
-import { selectDatosInspeccion } from '../../../core/store/inspeccion/inspeccion.selectors';
+import { selectPreguntas, selectRespuestas } from '../../../core/store/inspeccion/inspeccion.selectors';
 
-export const MAX_CARTA_DANIO = 250;
+/** Hasta 7 dígitos, sin puntos ni espacios */
+const SOLO_NUMEROS = /^\d{1,7}$/;
 
-function patenteValidator(control: AbstractControl): ValidationErrors | null {
-  const valor = normalizarPatente(control.value ?? '');
-  if (!valor) return null; // de eso se encarga "required"
-  return PATENTE_REGEX.test(valor) ? null : { patente: true };
+function validadores(pregunta: Pregunta): ValidatorFn[] {
+  const lista: ValidatorFn[] = [Validators.required];
+  if (pregunta.tipo === 'numero') lista.push(Validators.pattern(SOLO_NUMEROS));
+  if (pregunta.maxLength) lista.push(Validators.maxLength(pregunta.maxLength));
+  return lista;
 }
 
 @Component({
@@ -23,61 +24,50 @@ function patenteValidator(control: AbstractControl): ValidationErrors | null {
   styleUrl: './formulario-preguntas.component.scss',
 })
 export class FormularioPreguntasComponent implements OnInit {
-  formulario: FormGroup;
-  protected readonly maxCartaDanio = MAX_CARTA_DANIO;
+  protected formulario = new FormGroup<Record<string, FormControl<string>>>({});
+  protected preguntas: Pregunta[] = [];
 
   constructor(
-    private formBuilder: FormBuilder,
     private router: Router,
     private store: Store,
-    private detector: DetectorVehiculoService,
-  ) {
-    this.formulario = this.formBuilder.group({
-      poliza: ['', [Validators.required, Validators.maxLength(30)]],
-      patente: ['', [Validators.required, patenteValidator]],
-      kilometraje: [null as number | null, [Validators.required, Validators.min(0), Validators.max(2000000)]],
-      tieneVtv: [false],
-      cartaDanio: ['', [Validators.required, Validators.maxLength(MAX_CARTA_DANIO)]],
-    });
-  }
+    private elemento: ElementRef<HTMLElement>,
+  ) { }
 
   ngOnInit(): void {
-    // Precarga el detector mientras el usuario completa el formulario
-    this.detector.cargar().catch(() => { /* se reintenta en la cámara */ });
-
-    // Si vuelve a editar, se cargan los datos que ya había ingresado
-    this.store.select(selectDatosInspeccion).pipe(take(1)).subscribe((datos) => {
-      if (datos) this.formulario.patchValue(datos);
-    });
+    combineLatest([this.store.select(selectPreguntas), this.store.select(selectRespuestas)])
+      .pipe(take(1))
+      .subscribe(([preguntas, respuestas]) => {
+        this.preguntas = preguntas;
+        // Si vuelve a editar, se cargan las respuestas que ya había dado
+        preguntas.forEach((pregunta) =>
+          this.formulario.addControl(pregunta.id, new FormControl(respuestas?.[pregunta.id] ?? '', {
+            nonNullable: true,
+            validators: validadores(pregunta),
+          }))
+        );
+      });
   }
 
-  protected get caracteresRestantes(): number {
-    return MAX_CARTA_DANIO - (this.formulario.get('cartaDanio')?.value ?? '').length;
+  protected restantes(pregunta: Pregunta): number {
+    return (pregunta.maxLength ?? 0) - (this.formulario.get(pregunta.id)?.value ?? '').length;
   }
 
-  protected mostrarError(campo: string, error: string): boolean {
-    const control = this.formulario.get(campo);
+  protected mostrarError(id: string, error: string): boolean {
+    const control = this.formulario.get(id);
     return !!control && control.touched && control.hasError(error);
   }
 
-  protected normalizarPatenteInput(): void {
-    const control = this.formulario.get('patente');
-    if (control) control.setValue(normalizarPatente(control.value ?? ''), { emitEvent: false });
-  }
-
-  goToCameraCapture() {
+  protected continuar(): void {
     this.formulario.markAllAsTouched();
-    if (this.formulario.invalid) return;
+    if (this.formulario.invalid) {
+      // En pantallas chicas el error puede quedar fuera de la vista
+      setTimeout(() => this.elemento.nativeElement.querySelector('.error')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
 
-    const valor = this.formulario.getRawValue();
-    const datos: DatosInspeccion = {
-      poliza: String(valor.poliza).trim(),
-      patente: normalizarPatente(valor.patente),
-      kilometraje: Number(valor.kilometraje),
-      tieneVtv: !!valor.tieneVtv,
-      cartaDanio: String(valor.cartaDanio).trim(),
-    };
-    this.store.dispatch(InspeccionActions.guardarDatos({ datos }));
+    const respuestas: Respuestas = {};
+    this.preguntas.forEach((pregunta) => (respuestas[pregunta.id] = String(this.formulario.get(pregunta.id)?.value ?? '').trim()));
+    this.store.dispatch(InspeccionActions.guardarRespuestas({ respuestas }));
     this.router.navigate(['/camera-capture']);
   }
 }

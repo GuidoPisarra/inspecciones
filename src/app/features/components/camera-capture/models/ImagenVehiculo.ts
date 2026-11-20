@@ -1,5 +1,3 @@
-import { TomaId } from './tomas';
-
 /** Clases de COCO-SSD que aceptamos como vehículo (las camionetas suelen detectarse como "truck"). */
 export const CLASES_VEHICULO = ['car', 'truck'];
 
@@ -31,7 +29,8 @@ export interface DeteccionVehiculo {
 
 export interface ImagenVehiculo {
   id: string;
-  toma: TomaId;
+  /** id de la toma (ver tomas.ts) */
+  toma: string;
   archivo: File;
   /** object URL para mostrar la foto en pantalla */
   url: string;
@@ -44,11 +43,5 @@ export interface ImagenVehiculo {
   alto: number;
 }
 
+/** Subida de la foto al backend (modo por-foto) */
 export type EstadoSubida = 'pendiente' | 'subiendo' | 'subida' | 'error';
-
-export interface LecturaPatente {
-  estado: 'leyendo' | 'leida' | 'no-leida';
-  texto: string | null;
-  /** null si no se pudo comparar */
-  coincide: boolean | null;
-}
