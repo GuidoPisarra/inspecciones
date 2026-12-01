@@ -84,7 +84,7 @@ export class InspeccionApiService {
    */
   solicitarDatos(hash: string): Observable<DatosEnlace> {
     return this.http
-      .post<RespuestaBackend<DatosEnlace>>(`${this.baseURL}/solicitar_datos`, { id: hash, telefono: '' })
+      .post<RespuestaBackend<DatosEnlace>>(`${this.baseURL}/api/autoinspeccion/datos`, { id: hash, telefono: '' })
       .pipe(
         retry({
           count: MAX_REINTENTOS,
@@ -103,7 +103,7 @@ export class InspeccionApiService {
   grabarInspeccion(envio: EnvioInspeccion): Observable<EventoEnvio> {
     return from(armarFormData(envio)).pipe(
       switchMap((formData) =>
-        this.http.post(`${this.baseURL}/api/grabar_inspeccion`, formData, {
+        this.http.post(`${this.baseURL}/api/autoinspeccion/grabar`, formData, {
           observe: 'events',
           reportProgress: true,
           responseType: 'text',
@@ -146,7 +146,7 @@ export class InspeccionApiService {
       alto: imagen.alto,
     }));
 
-    return this.http.post(`${this.baseURL}/recepcion/foto`, formData).pipe(
+    return this.http.post(`${this.baseURL}/api/autoinspeccion/foto`, formData).pipe(
       this.reintentarSiEsTransitorio(),
       map(() => undefined),
       catchError((error) => throwError(() => errorDeEnvio(error)))
@@ -159,7 +159,7 @@ export class InspeccionApiService {
       id: hash,
       preguntas: preguntas.map((pregunta) => ({ id: pregunta.id, respuesta: respuestas[pregunta.id] ?? '' })),
     };
-    return this.http.post(`${this.baseURL}/recepcion/confirmar`, cuerpo).pipe(
+    return this.http.post(`${this.baseURL}/api/autoinspeccion/confirmar`, cuerpo).pipe(
       this.reintentarSiEsTransitorio(),
       map(() => undefined),
       catchError((error) => throwError(() => errorDeEnvio(error)))

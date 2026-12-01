@@ -14,6 +14,7 @@ Seguimiento por fases. Cada fase termina en un punto de control; no se avanza si
 | 7. Canales alternativos (análisis) | Pendiente |
 | 8. Compatibilidad Android/iOS | Pendiente (transversal) |
 | 9. Correcciones de seguridad (hallazgos de la fase 1) | Pendiente |
+| 10. Servicio de validación en Python (vehículo y patente) | **Recordatorio**: a definir con el usuario (ver al final) |
 
 ---
 
@@ -358,4 +359,19 @@ schtasks /create /tn "LPS - Enviar inspecciones a GLM" /sc minute /mo 1 /ru SYST
 
 ## Decisiones pendientes (de la consigna)
 
-WhatsApp (proveedor y plantillas), teléfono del asegurado en GLM (la patente ya se sabe: `InspecNov.InsNPat`), infraestructura de validación en el servidor, plazos del link de corrección, escalamiento y URL del frontend en producción. (OCR en el celular: decidido en la fase 2, se saca.)
+WhatsApp (proveedor y plantillas), teléfono del asegurado en GLM (la patente ya se sabe: `InspecNov.InsNPat`), plazos del link de corrección, escalamiento y URL del frontend en producción. (OCR en el celular: decidido en la fase 2, se saca. Infraestructura de validación: ver punto 10.)
+
+## Punto 10 (recordatorio): servicio de validación en Python
+
+Pedido del usuario (2026-11-20): dejarlo anotado para definirlo más adelante.
+
+- **Qué haría:** un servicio chico (FastAPI) en el mismo servidor Windows, que el backend Symfony llama por HTTP local con la ruta de la foto. Devuelve si hay vehículo y la patente leída. Corre como servicio de Windows (con NSSM, por ejemplo).
+- **Detección de vehículo:** modelos preentrenados en COCO, que ya reconocen auto, camioneta y moto. Opciones: OpenCV DNN o torchvision (licencias permisivas). YOLO de Ultralytics es más preciso, pero su licencia (AGPL) obliga a revisarlo con Legales.
+- **Patente:** detección de la zona de la patente más OCR (PaddleOCR o EasyOCR, Apache 2.0). El resultado se compara contra `InspecNov.InsNPat`, aceptando los formatos `AA123BB` y `ABC123`.
+- **Recursos:** funciona en CPU, sin placa de video: unos 1-3 s por foto y 2-4 GB de RAM. Alcanza para el volumen de autoinspecciones. Requiere instalar Python 3.11 y sus dependencias en el servidor.
+- **A decidir:**
+  - si el servidor puede alojarlo (o va en otro equipo);
+  - quién lo mantiene;
+  - si la patente se valida contra GLM o solo se informa;
+  - qué pasa si el servicio está caído (aprobar igual, o dejar la inspección VALIDANDO y reintentar).
+- **Sin el servicio,** la fase 5 puede hacer en PHP el control de **calidad** (luz y nitidez, con GD) y dejar vehículo y patente como "no validado".

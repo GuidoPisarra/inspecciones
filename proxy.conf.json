@@ -1,6 +1,6 @@
 {
   "/backend": {
-    "target": "http://localhost/app_inspecciones_back/public",
+    "target": "http://localhost/api_general/public",
     "secure": false,
     "changeOrigin": true,
     "pathRewrite": {

@@ -4,7 +4,7 @@
  */
 export const environment = {
   production: false,
-  baseURL: 'http://localhost/app_inspecciones/public',
+  baseURL: '/backend',
   /** 'por-foto': /recepcion/foto + /recepcion/confirmar (fase 4). 'completo': /api/grabar_inspeccion (endpoint viejo). */
   envio: 'por-foto' as 'por-foto' | 'completo',
 };
